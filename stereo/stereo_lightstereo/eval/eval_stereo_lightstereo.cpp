@@ -86,6 +86,30 @@ public:
 
 RegisterEvalAccuracyStereoMatching(EvalAccuracyLightStereoRknnFixture);
 
+// 256x320 模型输入：SceneFlow 960x540 图像会被缩到 320x180 再推理，
+// 用于评估低分辨率输入带来的精度损失（EPE 在原图分辨率上计算）。
+class EvalAccuracyLightStereoRknn256x320Fixture : public EvalAccuracyStereoMatchingFixture {
+public:
+  SetUpReturnType SetUp() override
+  {
+    auto engine = CreateRknnInferCore(
+        "/workspace/models/rknn250/lightstereo_s_sceneflow_general_opt_256_320.rknn",
+        {{"left_img", RknnInputTensorType::RK_UINT8}, {"right_img", RknnInputTensorType::RK_UINT8}},
+        5, 3);
+    auto preprocess_block = CreateCpuImageProcessingResizePad(
+        ImageProcessingPadMode::TOP_RIGHT, ImageProcessingPadValue::EDGE, false, false, {}, {});
+
+    auto model = CreateLightStereoModel(engine, preprocess_block, 256, 320,
+                                        {"left_img", "right_img"}, {"disp_pred"});
+
+    const std::string sceneflow_val_txt_path =
+        "/workspace/test_data/sceneflow/sceneflow_finalpass_test.txt";
+    return {model, sceneflow_val_txt_path};
+  }
+};
+
+RegisterEvalAccuracyStereoMatching(EvalAccuracyLightStereoRknn256x320Fixture);
+
 #endif
 
 EVAL_MAIN()

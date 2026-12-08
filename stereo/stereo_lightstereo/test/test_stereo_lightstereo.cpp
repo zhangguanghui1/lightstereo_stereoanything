@@ -112,4 +112,28 @@ public:
 
 GEN_TEST_CASES(rknn, Lightstereo_Rknn_Fixture);
 
+// 240x320 输入图像：模型输入为 256x320（高度需为 32 的倍数），
+// 前处理在顶部填充 16 行，后处理裁掉后输出 240x320 视差图。
+class Lightstereo_Rknn_256x320_Fixture : public BaselightstereoFixture {
+public:
+  void SetUp() override
+  {
+    auto engine = CreateRknnInferCore(
+        "/workspace/models/rknn250/lightstereo_s_sceneflow_general_opt_256_320.rknn",
+        {{"left_img", RknnInputTensorType::RK_UINT8}, {"right_img", RknnInputTensorType::RK_UINT8}},
+        5, 3);
+    auto preprocess_block = CreateCpuImageProcessingResizePad(
+        ImageProcessingPadMode::TOP_RIGHT, ImageProcessingPadValue::EDGE, false, false, {}, {});
+
+    lightstereo_model_            = CreateLightStereoModel(engine, preprocess_block, 256, 320,
+                                                           {"left_img", "right_img"}, {"disp_pred"});
+    speed_test_predict_rounds_    = 200;
+    left_image_path_              = "/workspace/test_data/left_240x320.png";
+    right_image_path_             = "/workspace/test_data/right_240x320.png";
+    test_lightstereo_result_path_ = "/workspace/test_data/lightstereo_rknn_240x320_result.png";
+  }
+};
+
+GEN_TEST_CASES(rknn_256x320, Lightstereo_Rknn_256x320_Fixture);
+
 #endif

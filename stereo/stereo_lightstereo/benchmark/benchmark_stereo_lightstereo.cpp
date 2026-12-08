@@ -92,6 +92,31 @@ static void benchmark_stereo_matching_lightstereo_rknn_async(benchmark::State &s
 BENCHMARK(benchmark_stereo_matching_lightstereo_rknn_sync)->Arg(100)->UseRealTime();
 BENCHMARK(benchmark_stereo_matching_lightstereo_rknn_async)->Arg(200)->UseRealTime();
 
+// 240x320 输入图像，模型输入 256x320
+std::shared_ptr<BaseStereoMatchingModel> CreateLightStereoRknn256x320Model()
+{
+  auto engine = CreateRknnInferCore(
+      "/workspace/models/rknn250/lightstereo_s_sceneflow_general_opt_256_320.rknn",
+      {{"left_img", RknnInputTensorType::RK_UINT8}, {"right_img", RknnInputTensorType::RK_UINT8}},
+      5, 3);
+  auto preprocess_block = CreateCpuImageProcessingResizePad(
+      ImageProcessingPadMode::TOP_RIGHT, ImageProcessingPadValue::EDGE, false, false, {}, {});
+
+  return CreateLightStereoModel(engine, preprocess_block, 256, 320, {"left_img", "right_img"},
+                                {"disp_pred"});
+}
+
+static void benchmark_stereo_matching_lightstereo_rknn_256x320_sync(benchmark::State &state)
+{
+  benchmark_stereo_matching_sync(state, CreateLightStereoRknn256x320Model());
+}
+static void benchmark_stereo_matching_lightstereo_rknn_256x320_async(benchmark::State &state)
+{
+  benchmark_stereo_matching_async(state, CreateLightStereoRknn256x320Model());
+}
+BENCHMARK(benchmark_stereo_matching_lightstereo_rknn_256x320_sync)->Arg(200)->UseRealTime();
+BENCHMARK(benchmark_stereo_matching_lightstereo_rknn_256x320_async)->Arg(400)->UseRealTime();
+
 #endif
 
 BENCHMARK_MAIN();
