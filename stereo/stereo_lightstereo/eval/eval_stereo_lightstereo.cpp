@@ -1,6 +1,7 @@
 #include "image_processing_utils/image_processing_utils.hpp"
 #include "stereo_lightstereo/lightstereo.hpp"
 #include "eval_utils/stereo_matching_eval_utils.hpp"
+#include "sceneflow_crop_eval.hpp"
 
 using namespace easy_deploy;
 
@@ -109,6 +110,15 @@ public:
 };
 
 RegisterEvalAccuracyStereoMatching(EvalAccuracyLightStereoRknn256x320Fixture);
+
+// 裁剪评测：SceneFlow 原图左上角裁 320x240 子图（左/右/真值相同区域），
+// 模型输入 256x320（顶部补 16 行，推理后裁掉），EPE 在 320x240 子图上直接计算。
+static EvalAccuracyStereoMatchingFixture::SetUpReturnType CreateLightStereoRknn256x320ForCrop()
+{
+  return EvalAccuracyLightStereoRknn256x320Fixture().SetUp();
+}
+RegisterEvalSceneFlowCrop(EvalCropLightStereoRknn256x320, CreateLightStereoRknn256x320ForCrop,
+                          320, 240);
 
 #endif
 

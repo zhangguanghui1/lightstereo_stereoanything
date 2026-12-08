@@ -15,6 +15,7 @@ if(ENABLE_ORT)
 endif()
 
 find_package(OpenCV REQUIRED)
+find_package(Threads REQUIRED)
 
 set(source_file
   eval_stereo_lightstereo.cpp
@@ -34,6 +35,7 @@ target_link_libraries(eval_stereo_lightstereo PUBLIC
   stereo_lightstereo
   eval_utils
   ${platform_core_packages}
+  Threads::Threads
 )
 
 if(ENABLE_TENSORRT)
