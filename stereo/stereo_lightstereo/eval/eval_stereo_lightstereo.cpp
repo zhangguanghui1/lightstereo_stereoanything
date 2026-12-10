@@ -120,6 +120,16 @@ static EvalAccuracyStereoMatchingFixture::SetUpReturnType CreateLightStereoRknn2
 RegisterEvalSceneFlowCrop(EvalCropLightStereoRknn256x320, CreateLightStereoRknn256x320ForCrop,
                           320, 240);
 
+// KITTI 2015（training 200 帧，左 image_2 / 右 image_3 / 第 10 帧）：
+// 从原图（约 1242x375）左下角裁 320x240，真值同样裁剪，EPE 在子图上计算。
+//   occ: 全部有效像素（KITTI 官方 D1-all 口径）；noc: 仅非遮挡像素
+RegisterEvalCrop(EvalKittiCropLightStereoRknn256x320_occ, CreateLightStereoRknn256x320ForCrop,
+                 "/workspace/test_data/KITTI15/kitti15_train200_occ.txt", 320, 240,
+                 BOTTOM_LEFT);
+RegisterEvalCrop(EvalKittiCropLightStereoRknn256x320_noc, CreateLightStereoRknn256x320ForCrop,
+                 "/workspace/test_data/KITTI15/kitti15_train200_noc.txt", 320, 240,
+                 BOTTOM_LEFT);
+
 #endif
 
 EVAL_MAIN()
