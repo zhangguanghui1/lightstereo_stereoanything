@@ -85,7 +85,8 @@ inline void EvalCrop(const std::shared_ptr<BaseStereoMatchingModel> &model,
                      const int                                       crop_w,
                      const int                                       crop_h,
                      const CropAnchor                                anchor   = CropAnchor::TOP_LEFT,
-                     const float                                     max_disp = 192.f)
+                     const float                                     max_disp = 192.f,
+                     const std::string                              &per_frame_csv = "")
 {
   namespace fs = std::filesystem;
   std::ifstream infile(val_txt_path);
@@ -102,15 +103,34 @@ inline void EvalCrop(const std::shared_ptr<BaseStereoMatchingModel> &model,
 
   // 滑动窗口异步推理：保持 kInFlight 帧在流水线中，兼顾吞吐和内存
   constexpr size_t kInFlight = 8;
-  std::deque<std::pair<std::future<cv::Mat>, cv::Mat1f>> inflight;
+  struct InFlight {
+    std::future<cv::Mat> fut;
+    cv::Mat1f            gt;
+    std::string          name;
+  };
+  std::deque<InFlight> inflight;
+
+  // 逐帧结果：frame,valid_px,epe,bad1_pct,bad3_pct,d1_kitti_pct,gt_max_disp,out_of_view_pct
+  std::ofstream csv;
+  if (!per_frame_csv.empty())
+  {
+    csv.open(per_frame_csv);
+    if (!csv) throw std::runtime_error("Failed to open per-frame csv: " + per_frame_csv);
+    csv << "frame,valid_px,epe,bad1_pct,bad3_pct,d1_kitti_pct,gt_max_disp,out_of_view_pct\n";
+  }
+  // 列索引 x < gt 的像素：其匹配点落在右图裁剪框左侧之外
+  cv::Mat1f col_idx(crop_h, crop_w);
+  for (int y = 0; y < crop_h; ++y)
+    for (int x = 0; x < crop_w; ++x) col_idx(y, x) = static_cast<float>(x);
 
   double total_epe = 0.0;
   size_t total_bad1 = 0, total_bad3 = 0, total_d1_kitti = 0, total_pixels = 0, done = 0;
 
   auto consume = [&]() {
-    auto [fut, gt] = std::move(inflight.front());
+    InFlight item = std::move(inflight.front());
     inflight.pop_front();
-    cv::Mat pred = fut.get();
+    cv::Mat         pred = item.fut.get();
+    const cv::Mat1f &gt  = item.gt;
     if (pred.size() != gt.size()) throw std::runtime_error("Predicted/GT disp size mismatch!");
 
     cv::Mat1b mask = (gt > 0) & (gt < max_disp);
@@ -121,13 +141,32 @@ inline void EvalCrop(const std::shared_ptr<BaseStereoMatchingModel> &model,
     {
       cv::Mat1f mask_f;
       mask.convertTo(mask_f, CV_32F, 1.0 / 255.0); // 0/255 -> 0/1
-      total_epe += cv::sum(abs_diff.mul(mask_f))[0];
-      total_bad1 += cv::countNonZero((abs_diff > 1.f) & mask);
-      total_bad3 += cv::countNonZero((abs_diff > 3.f) & mask);
+      const double epe  = cv::sum(abs_diff.mul(mask_f))[0];
+      const int    bad1 = cv::countNonZero((abs_diff > 1.f) & mask);
+      const int    bad3 = cv::countNonZero((abs_diff > 3.f) & mask);
       // KITTI 官方 D1：误差 > 3px 且 > 5% * gt
       cv::Mat1f rel_thr = gt * 0.05f;
-      total_d1_kitti += cv::countNonZero((abs_diff > 3.f) & (abs_diff > rel_thr) & mask);
+      const int d1      = cv::countNonZero((abs_diff > 3.f) & (abs_diff > rel_thr) & mask);
+      total_epe += epe;
+      total_bad1 += bad1;
+      total_bad3 += bad3;
+      total_d1_kitti += d1;
       total_pixels += valid;
+
+      if (csv.is_open())
+      {
+        double gt_max = 0.0;
+        cv::minMaxLoc(gt, nullptr, &gt_max, nullptr, nullptr, mask);
+        const int oov = cv::countNonZero((col_idx < gt) & mask);
+        const double v = static_cast<double>(valid);
+        csv << item.name << "," << valid << "," << epe / v << "," << 100.0 * bad1 / v << ","
+            << 100.0 * bad3 / v << "," << 100.0 * d1 / v << "," << gt_max << ","
+            << 100.0 * oov / v << "\n";
+      }
+    }
+    else if (csv.is_open())
+    {
+      csv << item.name << ",0,,,,,,\n";
     }
     ++done;
     if (done % 50 == 0 || done == items.size())
@@ -153,7 +192,7 @@ inline void EvalCrop(const std::shared_ptr<BaseStereoMatchingModel> &model,
 
     auto fut = model->ComputeDispAsync(left_crop, right_crop);
     if (!fut.valid()) throw std::runtime_error("Failed to call compute disp async API!");
-    inflight.emplace_back(std::move(fut), gt_crop);
+    inflight.push_back({std::move(fut), gt_crop, fs::path(lp).filename().string()});
     if (inflight.size() >= kInFlight) consume();
   }
   while (!inflight.empty()) consume();
@@ -167,6 +206,7 @@ inline void EvalCrop(const std::shared_ptr<BaseStereoMatchingModel> &model,
             << ", bad3(>3px): " << 100.0 * total_bad3 / n << "%"
             << ", D1-KITTI(>3px&>5%): " << 100.0 * total_d1_kitti / n << "%"
             << ", frames: " << done << ", valid px: " << total_pixels << std::endl;
+  if (csv.is_open()) std::cout << "Per-frame results: " << per_frame_csv << std::endl;
 }
 
 } // namespace sceneflow_crop
@@ -181,7 +221,8 @@ inline void EvalCrop(const std::shared_ptr<BaseStereoMatchingModel> &model,
         auto [model, default_txt] = FACTORY();                                                \
         const std::string txt     = std::string(TXT).empty() ? default_txt : std::string(TXT); \
         ::easy_deploy::sceneflow_crop::EvalCrop(model, txt, CROP_W, CROP_H,                   \
-                                                ::easy_deploy::sceneflow_crop::CropAnchor::ANCHOR); \
+                                                ::easy_deploy::sceneflow_crop::CropAnchor::ANCHOR, \
+                                                192.f, #NAME "_per_frame.csv");               \
       });                                                                                     \
     }                                                                                         \
   } NAME##_crop_reg_obj;
