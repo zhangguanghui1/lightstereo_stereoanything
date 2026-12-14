@@ -1,0 +1,18 @@
+Adirondack (718x496): EPE@320x240 all 0.458073 / nocc 0.390562, EPE@full all 1.02053
+ArtL (347x277): EPE@320x240 all 1.13191 / nocc 0.938515, EPE@full all 1.20372
+Jadeplant (659x497): EPE@320x240 all 3.15411 / nocc 2.3763, EPE@full all 6.48063
+Motorcycle (741x497): EPE@320x240 all 0.766324 / nocc 0.586716, EPE@full all 1.77132
+MotorcycleE (741x497): EPE@320x240 all 0.761966 / nocc 0.575833, EPE@full all 1.76951
+Piano (707x481): EPE@320x240 all 0.502293 / nocc 0.432055, EPE@full all 1.11297
+PianoL (707x481): EPE@320x240 all 0.830879 / nocc 0.790613, EPE@full all 1.84844
+Pipes (735x485): EPE@320x240 all 1.41823 / nocc 1.05195, EPE@full all 3.20328
+Playroom (699x476): EPE@320x240 all 1.15385 / nocc 0.935238, EPE@full all 2.48147
+Playtable (680x463): EPE@320x240 all 0.5969 / nocc 0.494095, EPE@full all 1.22912
+PlaytableP (681x462): EPE@320x240 all 0.603486 / nocc 0.503944, EPE@full all 1.25817
+Recycle (720x486): EPE@320x240 all 0.400782 / nocc 0.346498, EPE@full all 0.88101
+Shelves (738x497): EPE@320x240 all 0.73944 / nocc 0.689867, EPE@full all 1.68134
+Teddy (450x375): EPE@320x240 all 0.467203 / nocc 0.395693, EPE@full all 0.646351
+Vintage (722x480): EPE@320x240 all 1.13906 / nocc 1.03877, EPE@full all 2.52413
+
+Finished Middlebury resize(320x240) validation on 15 scenes
+Per-frame results: EvalMiddleburyResizeLightStereoRknn256x320_per_frame.csv

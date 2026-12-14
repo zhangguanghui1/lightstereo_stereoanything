@@ -119,7 +119,7 @@ public:
   void SetUp() override
   {
     auto engine = CreateRknnInferCore(
-        "/workspace/models/rknn250/lightstereo_s_sceneflow_general_opt_256_320.rknn",
+        "/workspace/models/rknn250/stereoanything_lightstereo_s_256_320.rknn",
         {{"left_img", RknnInputTensorType::RK_UINT8}, {"right_img", RknnInputTensorType::RK_UINT8}},
         5, 3);
     auto preprocess_block = CreateCpuImageProcessingResizePad(
@@ -130,7 +130,7 @@ public:
     speed_test_predict_rounds_    = 200;
     left_image_path_              = "/workspace/test_data/left_240x320.png";
     right_image_path_             = "/workspace/test_data/right_240x320.png";
-    test_lightstereo_result_path_ = "/workspace/test_data/lightstereo_rknn_240x320_result.png";
+    test_lightstereo_result_path_ = "/workspace/test_data/stereoanything_rknn_240x320_result.png";
   }
 };
 

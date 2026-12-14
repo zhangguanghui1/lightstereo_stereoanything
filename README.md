@@ -48,6 +48,16 @@
 |  lightstereo(fp16) - origin   |   7   |  800%   |
 |  lightstereo(fp16) - **opt**  |   **9**   |  800%   |
 
+### RK3588 (RKNN 2.5.0) 实测
+
+| 模型输入 | 同步 FPS | 异步 FPS | 精度 |
+|:---:|:---:|:---:|:---:|
+| 256x512 | 9.5 | 25.5 | SceneFlow EPE 0.769（576x960） |
+| 256x320 | 13.85 | 39.7 | SceneFlow 裁剪 EPE 0.917；KITTI D1 12.52%；Middlebury EPE 1.943 |
+| 256x320 (StereoAnything) | 14.15 | 39.7 | KITTI D1 8.44%；Middlebury EPE 0.944；SceneFlow 1.692 |
+
+完整结果见 [docs/测试结果汇总.md](./docs/测试结果汇总.md)。
+
 ## Usage
 
 ### Download Project

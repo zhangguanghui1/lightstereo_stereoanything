@@ -2,6 +2,7 @@
 #include "stereo_lightstereo/lightstereo.hpp"
 #include "eval_utils/stereo_matching_eval_utils.hpp"
 #include "sceneflow_crop_eval.hpp"
+#include "middlebury_resize_eval.hpp"
 
 using namespace easy_deploy;
 
@@ -94,7 +95,7 @@ public:
   SetUpReturnType SetUp() override
   {
     auto engine = CreateRknnInferCore(
-        "/workspace/models/rknn250/lightstereo_s_sceneflow_general_opt_256_320.rknn",
+        "/workspace/models/rknn250/stereoanything_lightstereo_s_256_320.rknn",
         {{"left_img", RknnInputTensorType::RK_UINT8}, {"right_img", RknnInputTensorType::RK_UINT8}},
         5, 3);
     auto preprocess_block = CreateCpuImageProcessingResizePad(
@@ -129,6 +130,12 @@ RegisterEvalCrop(EvalKittiCropLightStereoRknn256x320_occ, CreateLightStereoRknn2
 RegisterEvalCrop(EvalKittiCropLightStereoRknn256x320_noc, CreateLightStereoRknn256x320ForCrop,
                  "/workspace/test_data/KITTI15/kitti15_train200_noc.txt", 320, 240,
                  BOTTOM_LEFT);
+
+// Middlebury 2014 trainingQ（15 个场景，约 718x496）：左右图直接 resize 到 320x240，
+// 送入 256x320 模型；EPE 同时在 320x240 和原始分辨率下统计（all / nocc）。
+RegisterEvalMiddleburyResize(EvalMiddleburyResizeLightStereoRknn256x320,
+                             CreateLightStereoRknn256x320ForCrop,
+                             "/workspace/test_data/Middlebury/MiddEval3/trainingQ", 320, 240);
 
 #endif
 

@@ -96,7 +96,7 @@ BENCHMARK(benchmark_stereo_matching_lightstereo_rknn_async)->Arg(200)->UseRealTi
 std::shared_ptr<BaseStereoMatchingModel> CreateLightStereoRknn256x320Model()
 {
   auto engine = CreateRknnInferCore(
-      "/workspace/models/rknn250/lightstereo_s_sceneflow_general_opt_256_320.rknn",
+      "/workspace/models/rknn250/stereoanything_lightstereo_s_256_320.rknn",
       {{"left_img", RknnInputTensorType::RK_UINT8}, {"right_img", RknnInputTensorType::RK_UINT8}},
       5, 3);
   auto preprocess_block = CreateCpuImageProcessingResizePad(
